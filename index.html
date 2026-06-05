@@ -22,7 +22,7 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     min-height:100%;overflow:hidden;touch-action:none;
   }
-  #wrap{width:100%;max-width:min(96vw,60vh,540px);margin:auto;padding:10px 10px 16px;display:flex;flex-direction:column;gap:10px;}
+  #wrap{width:100%;max-width:min(96vw,calc(100dvh - 150px),560px);margin:auto;padding:10px 10px 16px;display:flex;flex-direction:column;gap:10px;}
   header{display:flex;align-items:center;justify-content:space-between;gap:10px;}
   .title{font-weight:800;font-size:20px;letter-spacing:.5px;
     background:linear-gradient(90deg,#5ad1ff,#9b8cff,#ff79c6);
@@ -231,6 +231,15 @@ function startDrag(e,idx){
   moveDrag(e);
   window.addEventListener('pointermove',moveDrag);
   window.addEventListener('pointerup',endDrag);
+  window.addEventListener('pointercancel',cancelDrag);
+}
+function cancelDrag(){
+  if(!drag)return;
+  window.removeEventListener('pointermove',moveDrag);
+  window.removeEventListener('pointerup',endDrag);
+  window.removeEventListener('pointercancel',cancelDrag);
+  dragEl.style.opacity='0';dragEl.style.transform='translate(-999px,-999px)';
+  clearGhost();drag=null;
 }
 function dragOrigin(e){
   // place piece so it sits above the finger, horizontally centred on the pointer
@@ -268,6 +277,7 @@ function endDrag(e){
   const p=drag.p,idx=drag.idx;
   window.removeEventListener('pointermove',moveDrag);
   window.removeEventListener('pointerup',endDrag);
+  window.removeEventListener('pointercancel',cancelDrag);
   dragEl.style.opacity='0';dragEl.style.transform='translate(-999px,-999px)';
   clearGhost();
   const cur=drag;drag=null;
