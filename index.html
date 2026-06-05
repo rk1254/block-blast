@@ -33,6 +33,17 @@
   .scoreBox .label{font-size:10px;opacity:.6;letter-spacing:1px;}
   .scoreBox .val{font-size:20px;font-weight:800;line-height:1.1;}
   #best .val{color:#ffd76a;}
+  #best.newbest .val{color:#ffe680;text-shadow:0 0 12px rgba(255,210,90,.85);}
+  .hgroup{display:flex;align-items:center;gap:8px;}
+  .iconbtn{width:38px;height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.07);color:#cfe0ff;font-size:19px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s;}
+  .iconbtn:hover{background:rgba(255,255,255,.14);}
+  .iconbtn:active{transform:rotate(-180deg) scale(.88);}
+  .scoreBox.bump .val{animation:bump .26s ease;}
+  @keyframes bump{0%{transform:scale(1)}45%{transform:scale(1.32)}100%{transform:scale(1)}}
+  #board.shake{animation:shake .22s ease;}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-5px)}60%{transform:translateX(5px)}}
   #combo{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%);
     font-size:34px;font-weight:900;pointer-events:none;opacity:0;z-index:40;
     text-shadow:0 2px 12px rgba(0,0,0,.5);transition:opacity .1s;}
@@ -46,7 +57,7 @@
   .cell.filled{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);}
   .cell .blk{position:absolute;inset:0;border-radius:7px;}
   .blk{background:var(--c,#5ad1ff);
-    box-shadow:inset 0 3px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.28);}
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.4), inset 0 -4px 0 rgba(0,0,0,.3), 0 3px 6px rgba(0,0,0,.32);}
   .cell.ghost{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);}
   .cell.ghostbad{background:rgba(255,80,80,.18);}
   .cell.clearing{animation:pop .26s ease forwards;z-index:5;}
@@ -79,9 +90,12 @@
 <div id="wrap">
   <header>
     <div class="title">BLOCK BLAST</div>
-    <div class="scores">
-      <div class="scoreBox" id="cur"><div class="label">SCORE</div><div class="val">0</div></div>
-      <div class="scoreBox" id="best"><div class="label">BEST</div><div class="val">0</div></div>
+    <div class="hgroup">
+      <button id="restart" class="iconbtn" title="リスタート" aria-label="リスタート">&#8635;</button>
+      <div class="scores">
+        <div class="scoreBox" id="cur"><div class="label">SCORE</div><div class="val">0</div></div>
+        <div class="scoreBox" id="best"><div class="label">BEST</div><div class="val">0</div></div>
+      </div>
     </div>
   </header>
   <div id="boardWrap"><div id="board"></div></div>
@@ -154,6 +168,7 @@ function newGame(){
   grid = Array.from({length:N},()=>Array(N).fill(null));
   score=0; combo=0; pieces=[];
   overlay.classList.remove('show');
+  document.getElementById('best').classList.remove('newbest');
   buildBoard();
   updateScore();
   refillTray();
@@ -174,7 +189,8 @@ function paint(){
     el.innerHTML = v?`<div class="blk" style="--c:${v}"></div>`:'';
   }
 }
-function updateScore(){curEl.textContent=score;bestEl.textContent=best;}
+function updateScore(){curEl.textContent=score;bestEl.textContent=best;
+  const sb=document.getElementById('cur');sb.classList.remove('bump');void sb.offsetWidth;sb.classList.add('bump');}
 
 // ---- tray ----
 function refillTray(){
@@ -286,6 +302,8 @@ function endDrag(e){
 
 // ---- placement / scoring ----
 function place(p,r,c,idx,e){
+  const prevBest=best;
+  if(navigator.vibrate) navigator.vibrate(8);
   p.cells.forEach(([dr,dc])=>{grid[r+dr][c+dc]=p.color;});
   score += p.cells.length;                       // 設置点 = セル数
   pieces[idx]=null;
@@ -300,18 +318,22 @@ function place(p,r,c,idx,e){
     const toClear=new Set();
     fullRows.forEach(i=>{for(let j=0;j<N;j++)toClear.add(i+','+j);});
     fullCols.forEach(j=>{for(let i=0;i<N;i++)toClear.add(i+','+j);});
-    const cells=toClear.size;
-    // スコア: 消去セル×10 ＋ 同時複数ライン ＋ コンボ連鎖（加算ベース・乗算爆発を回避）
-    const gained = cells*10 + (lines>1?(lines-1)*50:0) + (combo>1?(combo-1)*30:0);
+    // スコア(本家準拠): ライン本数→基礎点テーブル × コンボ倍率(連鎖で+0.5ずつ)
+    const LINE_PTS=[0,10,20,60,120,200,300,400,500];
+    const base=LINE_PTS[Math.min(lines,LINE_PTS.length-1)];
+    const gained=Math.round(base*(1+Math.max(0,combo-1)*0.5));
     score += gained;
     showCombo(lines,combo);
+    if(navigator.vibrate) navigator.vibrate(lines>=2?35:18);
+    if(lines>=2){board.classList.remove('shake');void board.offsetWidth;board.classList.add('shake');}
     if(e) showPop('+'+gained, e.clientX, e.clientY-60);
     toClear.forEach(k=>{const [i,j]=k.split(',').map(Number);cellAt(i,j).classList.add('clearing');});
     setTimeout(()=>{ toClear.forEach(k=>{const [i,j]=k.split(',').map(Number);grid[i][j]=null;}); paint(); afterPlace(); },270);
   }else{
     combo=0; afterPlace();
   }
-  if(score>best){best=score;localStorage.setItem('blockblast_best',best);}
+  if(score>best){best=score;localStorage.setItem('blockblast_best',best);
+    if(prevBest>0)document.getElementById('best').classList.add('newbest');}
   updateScore();
 }
 function afterPlace(){
@@ -346,6 +368,12 @@ function endGame(){
   overlay.classList.add('show');
 }
 document.getElementById('again').addEventListener('click',newGame);
+document.getElementById('restart').addEventListener('click',()=>{
+  if(!overlay.classList.contains('show') && grid && grid.flat().some(v=>v)){
+    if(!confirm('最初からやり直す？スコアはリセットされます')) return;
+  }
+  newGame();
+});
 window.addEventListener('resize',()=>{cellPx=getCellPx();});
 
 newGame();
