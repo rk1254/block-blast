@@ -19,10 +19,10 @@
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;
     background:radial-gradient(circle at 50% 0%,var(--bg1),var(--bg2));
     color:var(--txt);
-    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
     min-height:100%;overflow:hidden;touch-action:none;
   }
-  #wrap{width:100%;max-width:480px;padding:14px 14px 20px;display:flex;flex-direction:column;gap:12px;}
+  #wrap{width:100%;max-width:min(96vw,60vh,540px);margin:auto;padding:10px 10px 16px;display:flex;flex-direction:column;gap:10px;}
   header{display:flex;align-items:center;justify-content:space-between;gap:10px;}
   .title{font-weight:800;font-size:20px;letter-spacing:.5px;
     background:linear-gradient(90deg,#5ad1ff,#9b8cff,#ff79c6);
@@ -129,8 +129,8 @@ const BASE = [
   {cells:[[0,0],[0,1],[0,2],[1,1]], c:'#ff8a4d', w:2},                // T (4 rot)
   {cells:[[0,1],[0,2],[1,0],[1,1]], c:'#5be39b', w:2},                // S
   {cells:[[0,0],[0,1],[1,1],[1,2]], c:'#ff6fae', w:2},                // Z
-  {cells:[[0,1],[1,0],[1,1],[1,2],[2,1]], c:'#a78bff', w:1},          // plus +
-  {cells:[[0,0],[0,2],[1,0],[1,1],[1,2]], c:'#4dd0e1', w:1},          // U
+  {cells:[[0,0],[1,0],[2,0],[2,1]], c:'#a78bff', w:2},                // L (4-cell tetromino)
+  {cells:[[0,1],[1,1],[2,1],[2,0]], c:'#4dd0e1', w:2},                // J (4-cell tetromino)
 ];
 // build full pool with rotations + weights
 const POOL=[];
